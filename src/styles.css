@@ -148,6 +148,11 @@ button {
   align-self: start;
   position: sticky;
   top: 20px;
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 16px;
+  scrollbar-width: thin;
 }
 
 /* Market top */
@@ -768,8 +773,10 @@ input[type='range']:focus-visible {
 
 /* Why tooltip */
 .why {
-  position: relative;
   display: inline-flex;
+}
+.control {
+  position: relative;
 }
 .why-btn {
   border: 0;
@@ -789,10 +796,10 @@ input[type='range']:focus-visible {
 .why-tip {
   position: absolute;
   z-index: 5;
-  left: 50%;
-  bottom: calc(100% + 6px);
-  width: 240px;
-  transform: translateX(-50%) translateY(4px);
+  left: 0;
+  right: 0;
+  bottom: calc(100% - 4px);
+  transform: translateY(4px);
   background: var(--ink);
   color: #fff;
   font-size: 13px;
@@ -807,14 +814,14 @@ input[type='range']:focus-visible {
 @media (hover: hover) {
   .why:hover .why-tip {
     opacity: 1;
-    transform: translateX(-50%) translateY(0);
+    transform: translateY(0);
     transition-delay: 300ms;
   }
 }
 .why.is-open .why-tip,
 .why-btn:focus-visible + .why-tip {
   opacity: 1;
-  transform: translateX(-50%) translateY(0);
+  transform: translateY(0);
 }
 
 .reset {
@@ -839,6 +846,8 @@ input[type='range']:focus-visible {
   }
   .area-panel {
     position: static;
+    max-height: none;
+    overflow: visible;
   }
   .stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -880,9 +889,6 @@ input[type='range']:focus-visible {
   .lever .btn-quiet {
     grid-column: 1 / -1;
     height: 40px;
-  }
-  .why-tip {
-    width: 200px;
   }
   .btn-quiet,
   .side {
