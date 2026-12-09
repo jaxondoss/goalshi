@@ -19,3 +19,14 @@ npm run screenshots  # desktop + phone screenshots into ./screenshots (needs a r
 Styled after a prediction-market page. The live Kalshi brand kit could not be fetched from the build
 environment, so **the colours and font are approximations**: YES green `#00B386`, NO red `#E5484D`,
 white page, near-black ink `#0B0D0E`, greys `#5F6B76` / `#9AA4AD`, Inter. No Kalshi logo or name is used.
+
+## Deploy (Vercel)
+
+Import the repo at vercel.com and pick the branch to deploy. `vercel.json` sets the rest:
+install with `npm ci`, build with `npm run build`, serve `dist`. Built assets are cached for a year
+(their file names change on every build, so updates still show up right away).
+
+## Sharing a setup
+
+"Copy link" in the slider panel copies a link with your current slider values. Opening it loads
+that exact setup. Only values that differ from the defaults go in the link.
