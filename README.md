@@ -30,3 +30,9 @@ install with `npm ci`, build with `npm run build`, serve `dist`. Built assets ar
 
 "Copy link" in the slider panel copies a link with your current slider values. Opening it loads
 that exact setup. Only values that differ from the defaults go in the link.
+
+## Artifact build (claude.ai page)
+
+`npm run build:artifact` builds a copy for a sandboxed claude.ai artifact into `dist-artifact/`
+(relative paths). Links there can't carry slider values, so in that build sliders are remembered in
+your browser and the button is "Copy setup", which copies a text summary instead of a link.

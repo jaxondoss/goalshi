@@ -7,13 +7,15 @@ import { StrikeLadder } from './components/StrikeLadder';
 import { AuditPanel, RulesAccordion, StatLine } from './components/Insights';
 import { OrderPanel } from './components/OrderPanel';
 import { readUrl, writeUrl } from './url';
+import { IS_ARTIFACT } from './env';
+import { loadSaved, save } from './storage';
 
 export type Side = 'yes' | 'no';
 
 const COMMIT_MS = 400;
 
 export default function App() {
-  const [inputs, setInputs] = useState<Inputs>(() => readUrl(DEFAULTS));
+  const [inputs, setInputs] = useState<Inputs>(() => (IS_ARTIFACT ? loadSaved(DEFAULTS) : readUrl(DEFAULTS)));
   const [side, setSide] = useState<Side>('yes');
   const odds = useMemo(() => computeOdds(inputs), [inputs]);
   const rows = useMemo(() => ladder(inputs), [inputs]);
@@ -28,7 +30,8 @@ export default function App() {
       return;
     }
     const id = window.setTimeout(() => {
-      writeUrl(inputs, DEFAULTS);
+      if (IS_ARTIFACT) save(inputs, DEFAULTS);
+      else writeUrl(inputs, DEFAULTS);
       setHistory((h) =>
         Math.abs(h[h.length - 1].prob - odds.prob) < 1e-9 ? h : [...h, { t: Date.now(), prob: odds.prob }],
       );

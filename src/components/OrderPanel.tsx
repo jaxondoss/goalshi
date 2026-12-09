@@ -2,7 +2,8 @@ import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import type { Side } from '../App';
 import { DEFAULTS, GROUPS, INPUTS, type InputDef, type Inputs } from '../inputs';
 import { shareUrl } from '../url';
-import { formatCents } from '../model';
+import { IS_ARTIFACT } from '../env';
+import { computeOdds, formatCents, formatPct } from '../model';
 
 type Props = {
   inputs: Inputs;
@@ -140,7 +141,7 @@ function CopyLink({ inputs }: { inputs: Inputs }) {
 
   const copy = async () => {
     // Built from the current values, so it never lags behind the address bar.
-    const url = shareUrl(inputs, DEFAULTS);
+    const url = IS_ARTIFACT ? summary(inputs) : shareUrl(inputs, DEFAULTS);
     let next: CopyState = 'copied';
     try {
       await navigator.clipboard.writeText(url);
@@ -155,8 +156,17 @@ function CopyLink({ inputs }: { inputs: Inputs }) {
   return (
     <button type="button" className={`btn-quiet copy-link ${state === 'copied' ? 'is-done' : ''}`} onClick={copy}>
       <span aria-live="polite">
-        {state === 'copied' ? 'Link copied' : state === 'failed' ? 'Copy blocked' : 'Copy link'}
+        {state === 'copied' ? (IS_ARTIFACT ? 'Setup copied' : 'Link copied') : state === 'failed' ? 'Copy blocked' : IS_ARTIFACT ? 'Copy setup' : 'Copy link'}
       </span>
     </button>
   );
+}
+
+/** Plain-text summary of a setup, for pasting anywhere. */
+export function summary(x: Inputs): string {
+  const o = computeOdds(x);
+  const lines = INPUTS.map((d) =>
+    d.kind === 'toggle' ? `${d.label}: ${x[d.key] ? 'On' : 'Off'}` : `${d.label}: ${d.format(x[d.key])}`,
+  );
+  return [`Will Jaxon hit $10,000 MRR by Jan 11, 2027? ${formatPct(o.prob)} chance (Break Odds)`, '', ...lines].join('\n');
 }
