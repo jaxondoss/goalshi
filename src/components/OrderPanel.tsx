@@ -1,6 +1,7 @@
-import { useId, useState, type CSSProperties } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import type { Side } from '../App';
-import { GROUPS, INPUTS, type InputDef, type Inputs } from '../inputs';
+import { DEFAULTS, GROUPS, INPUTS, type InputDef, type Inputs } from '../inputs';
+import { shareUrl } from '../url';
 import { formatCents } from '../model';
 
 type Props = {
@@ -44,9 +45,12 @@ export function OrderPanel({ inputs, prob, side, onSide, onChange, onReset }: Pr
         </fieldset>
       ))}
 
-      <button type="button" className="btn-quiet reset" onClick={onReset}>
-        Reset to defaults
-      </button>
+      <div className="panel-actions">
+        <CopyLink inputs={inputs} />
+        <button type="button" className="btn-quiet" onClick={onReset}>
+          Reset to defaults
+        </button>
+      </div>
     </div>
   );
 }
@@ -124,5 +128,35 @@ function Why({ id, text, label }: { id: string; text: string; label: string }) {
       </button>
       <span role="tooltip" id={id} className="why-tip">{text}</span>
     </span>
+  );
+}
+
+type CopyState = 'idle' | 'copied' | 'failed';
+
+function CopyLink({ inputs }: { inputs: Inputs }) {
+  const [state, setState] = useState<CopyState>('idle');
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  const copy = async () => {
+    // Built from the current values, so it never lags behind the address bar.
+    const url = shareUrl(inputs, DEFAULTS);
+    let next: CopyState = 'copied';
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      next = 'failed';
+    }
+    setState(next);
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setState('idle'), 2000);
+  };
+
+  return (
+    <button type="button" className={`btn-quiet copy-link ${state === 'copied' ? 'is-done' : ''}`} onClick={copy}>
+      <span aria-live="polite">
+        {state === 'copied' ? 'Link copied' : state === 'failed' ? 'Copy blocked' : 'Copy link'}
+      </span>
+    </button>
   );
 }

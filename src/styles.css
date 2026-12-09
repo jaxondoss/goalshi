@@ -824,10 +824,20 @@ input[type='range']:focus-visible {
   transform: translateY(0);
 }
 
-.reset {
+.panel-actions {
   margin-top: 16px;
-  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.panel-actions .btn-quiet {
   height: 40px;
+  padding: 0 10px;
+}
+.copy-link.is-done {
+  background: var(--yes-tint);
+  border-color: var(--yes);
+  color: var(--yes-ink);
 }
 
 /* Phone and tablet: one column, sliders right after the buttons */
