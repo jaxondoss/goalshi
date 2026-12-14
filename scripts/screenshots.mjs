@@ -1,66 +1,105 @@
-// Desktop + phone screenshots of the running site.
-// Usage: npm run preview (in another terminal), then: npm run screenshots
+// Run against a production preview. See README for the isolated browser dependencies.
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
+import assert from 'node:assert/strict';
 
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require('playwright');
-
-const BASE = process.env.URL ?? 'http://localhost:4173/';
+const axe = require.resolve('axe-core/axe.min.js');
+const BASE = process.env.URL ?? 'http://127.0.0.1:4173/';
 const OUT = 'screenshots';
+const MID = '?P=2500&n=1&g=1&q=4&f=4&w=10&dw=1&h=6.5&s=55&i=2&d0=2&c=1';
 const ALL_IN = '?P=3000&n=1&g=1&q=4&f=5&w=20&dw=1&h=8&s=60&i=0&d0=1&c=3';
 mkdirSync(OUT, { recursive: true });
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH });
 const errors = [];
 
-async function shot(name, url, context, fn) {
-  const page = await context.newPage();
+async function shot(name, query, options, interact) {
+  const page = await browser.newPage(options);
+  page.setDefaultTimeout(7000);
   page.on('console', (m) => m.type() === 'error' && errors.push(`${name}: ${m.text()}`));
   page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
-  await page.goto(url, { waitUntil: 'networkidle' });
-  if (fn) await fn(page);
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await page.waitForTimeout(600);
-  await page.screenshot({ path: `${OUT}/${name}.png`, fullPage: true });
+  await page.goto(BASE + query, { waitUntil: 'networkidle' });
+  await page.waitForSelector('.big-pct');
+  assert.equal(await page.locator('.wordmark').innerText(), 'Goalshi');
+  assert.ok(await page.getByText('Practice only. No real money.').isVisible());
+  assert.doesNotMatch(await page.locator('body').innerText(), /\b(bet|pays?|payouts?)\b|¢/i);
+  if (interact) await interact(page);
+  await page.evaluate(() => { window.scrollTo(0, 0); document.querySelector('.area-panel').scrollTop = 0; });
+  await page.evaluate(() => document.fonts.ready);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name + ' overflows');
   const pct = await page.locator('.big-pct').textContent();
-  console.log(`${name}: ${pct}`);
+  if (!query && !interact) assert.equal(pct, '<1%');
+  if (query === ALL_IN) assert.match(pct, /^(14|15|16)%$/);
+  await page.screenshot({ path: `${OUT}/${name}.png`, fullPage: true, animations: 'disabled', scale: 'css' });
+  await page.addScriptTag({ path: axe });
+  const violations = await page.evaluate(async () => (await window.axe.run()).violations.map((v) =>
+    [v.id, v.nodes.map((n) => n.target.join(' '))]));
+  if (violations.length) errors.push(`${name}: ${JSON.stringify(violations)}`);
+  console.log(`${name}: ${pct}, ${violations.length} accessibility violations`);
   await page.close();
 }
 
-// Drag a few sliders with the keyboard, pausing so each change is recorded on the chart.
 async function moveSliders(page) {
+  const price = page.getByRole('slider', { name: 'Price per client' });
+  await price.press('ArrowRight');
+  await page.waitForURL('**/?P=1750');
+  await page.reload();
+  assert.equal(await price.inputValue(), '1750');
+  const why = page.getByRole('button', { name: 'Why price per client matters' });
+  await why.press('Enter');
+  assert.equal(await why.getAttribute('aria-expanded'), 'true');
+  await why.press('Escape');
+  assert.equal(await why.getAttribute('aria-expanded'), 'false');
+  await page.getByRole('button', { name: /^No / }).click();
+  assert.match(await page.locator('.big-label').innerText(), /missing/);
+  await page.getByRole('button', { name: 'Reset to defaults' }).click();
+  await page.waitForURL(BASE);
+  assert.equal(await price.inputValue(), '1500');
+  assert.match(await page.locator('.big-label').innerText(), /hitting/);
+
   const steps = [
-    ['Price per client', 'ArrowRight', 4],
-    ['Infra and tinkering hours per week', 'ArrowLeft', 6],
-    ['Warm leads and referrals', 'ArrowRight', 5],
-    ['Share of hours on selling', 'ArrowRight', 3],
+    ['Price per client', 'ArrowRight', 4, 'P=2500'],
+    ['Infra and tinkering hours per week', 'ArrowLeft', 6, 'i=2'],
+    ['Warm leads and referrals', 'ArrowRight', 5, 'w=10'],
+    ['Share of hours on selling', 'ArrowRight', 3, 's=55'],
   ];
-  for (const [label, key, n] of steps) {
-    const slider = page.getByLabel(label, { exact: true });
-    await slider.focus();
-    for (let i = 0; i < n; i++) {
-      await page.keyboard.press(key);
-      await page.waitForTimeout(450);
-    }
+  for (const [name, key, n, change] of steps) {
+    const slider = page.getByRole('slider', { name });
+    for (let i = 0; i < n; i++) await slider.press(key);
+    await page.waitForURL((url) => url.search.includes(change));
   }
   await page.getByRole('switch', { name: 'Sending domains already warmed' }).click();
-  await page.waitForTimeout(450);
+  await page.waitForURL((url) => url.searchParams.get('dw') === '1');
+  assert.match(await page.locator('.chart-note').innerText(), /estimates/);
   await page.locator('.rules summary').click();
 }
 
-const desktop = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
-const phone = await browser.newContext({ ...devices['iPhone 14'] });
-
-await shot('desktop-defaults', BASE, desktop);
-await shot('desktop-moved', BASE, desktop, moveSliders);
-await shot('desktop-all-in', BASE + ALL_IN, desktop);
-await shot('mobile-defaults', BASE, phone);
-await shot('mobile-all-in', BASE + ALL_IN, phone);
-
-await browser.close();
-if (errors.length) {
-  console.error('Console errors:\n' + errors.join('\n'));
-  process.exit(1);
+async function touchPlan(page) {
+  const guarantee = page.getByRole('switch', { name: 'Risk-reversal guarantee' });
+  await guarantee.tap();
+  assert.equal(await guarantee.getAttribute('aria-checked'), 'true');
+  await page.waitForURL('**/?g=1');
+  await page.locator('.jump').tap();
+  await page.waitForURL('**/?g=1#targets');
+  await page.getByRole('button', { name: /^Apply / }).first().tap();
+  await page.waitForURL((url) => url.searchParams.size > 1);
 }
-console.log('No console errors.');
+
+const desktop = { viewport: { width: 1440, height: 900 }, colorScheme: 'light' };
+const phone = { ...devices['iPhone 14'], colorScheme: 'light' };
+try {
+  await shot('desktop-defaults', '', desktop);
+  await shot('desktop-moved', '', desktop, moveSliders);
+  await shot('desktop-all-in', ALL_IN, desktop);
+  await shot('desktop-mid-dark', MID, { ...desktop, colorScheme: 'dark' });
+  await shot('mobile-defaults', '', phone);
+  await shot('mobile-all-in', ALL_IN, phone);
+  await shot('mobile-dark', MID, { ...phone, colorScheme: 'dark' });
+  await shot('mobile-small', '', { ...phone, viewport: { width: 320, height: 740 } }, touchPlan);
+} finally {
+  await browser.close();
+}
+assert.deepEqual(errors, []);
+console.log('Keyboard, touch, share URL and reset checks passed. No console errors.');

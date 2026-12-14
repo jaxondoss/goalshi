@@ -9,7 +9,7 @@ Use Node 24 and run the following commands from the repository root.
 npm ci
 npm run dev        # local site
 npm test           # model + copy tests
-npm run screenshots  # desktop + phone screenshots into ./screenshots (needs a running preview)
+npm run build      # type check and build the web app
 ```
 
 - The model lives in `src/model.ts` (pure functions, unit tested in `src/model.test.ts`).
@@ -21,10 +21,34 @@ npm run screenshots  # desktop + phone screenshots into ./screenshots (needs a r
 Goalshi uses its own step mark, deep teal controls and warm coral for the opposite outcome.
 The header, chart and plan controls support light and dark mode. The practice notice stays visible on phones.
 
+## Browser checks
+
+The dev workflow tests the production build with Chrome. Screenshots stay on the runner.
+To repeat the checks locally, install the separate test tools once and start the preview.
+
+```bash
+npm install --prefix scripts --no-package-lock --ignore-scripts
+npm run preview -- --host 127.0.0.1 --strictPort
+```
+
+In a second terminal set `CHROME_PATH` to the installed Chrome executable, or run
+`npx --prefix scripts playwright install chromium` for the screenshots and use a system Chrome for Lighthouse.
+
+```bash
+npm run screenshots
+npm run lighthouse --prefix scripts
+```
+
+The browser tests check keyboard and touch controls, shared links, reset, accessible names,
+contrast and horizontal overflow. The phone sizes use Chrome emulation. Real iOS testing is separate.
+Look in `screenshots/` for PNGs and the mobile Lighthouse report. The minimum scores are 95 for
+performance, best practices and SEO, and 100 for accessibility.
+
 ## Deploy (Vercel)
 
-Import the repo at vercel.com and pick the branch to deploy. `vercel.json` sets the rest:
-install with `npm ci`, build with `npm run build`, serve `dist`. Built assets are cached for a year
+The preview is private for now. The dev checks do not deploy. Confirm access protection before enabling a hosted preview.
+
+`vercel.json` configures the web build to install with `npm ci`, build with `npm run build`, serve `dist`. Built assets are cached for a year
 (their file names change on every build, so updates still show up right away).
 
 ## Sharing a setup

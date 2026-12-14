@@ -1,0 +1,12 @@
+{
+  "name": "goalshi-browser-checks",
+  "private": true,
+  "scripts": {
+    "lighthouse": "lighthouse http://127.0.0.1:4173 --quiet --chrome-flags=\"--headless\" --only-categories=performance,accessibility,best-practices,seo --output=json --output-path=../screenshots/lighthouse.json && node check-lighthouse.mjs"
+  },
+  "devDependencies": {
+    "axe-core": "4.14.1",
+    "lighthouse": "13.8.0",
+    "playwright": "1.66.0"
+  }
+}

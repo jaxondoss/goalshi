@@ -29,3 +29,13 @@ jobs:
           curl --fail --retry 8 --retry-connrefused --retry-delay 1 http://127.0.0.1:5173/ | grep 'id="root"'
       - run: npm run build
       - run: npm run build:artifact
+      - name: Install browser checks separately from the app
+        run: npm install --prefix scripts --no-package-lock --ignore-scripts --no-audit --no-fund
+      - name: Test the production preview on desktop and mobile
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: |
+          npm run preview -- --host 127.0.0.1 --strictPort &
+          curl --fail --silent --retry 8 --retry-connrefused --retry-delay 1 http://127.0.0.1:4173/ > /dev/null
+          npm run screenshots
+          npm run lighthouse --prefix scripts
