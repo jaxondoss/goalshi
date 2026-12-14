@@ -49,7 +49,7 @@ export function AuditPanel({ levers, onApply }: { levers: Lever[]; onApply: (x: 
           {levers.map((l) => (
             <li key={l.key} className="lever">
               <span className="lever-label">{l.label}</span>
-              <span className="lever-gain">{l.gainCents < 0.1 ? '+<0.1' : `+${l.gainCents.toFixed(1)}`}<span className="sr-only"> percentage points</span></span>
+              <span className="lever-gain">{l.gainCents < 0.1 ? 'Under 0.1' : `+${l.gainCents.toFixed(1)}`}<span className="sr-only"> percentage points</span></span>
               <button type="button" className="btn-quiet" aria-label={`Apply ${l.label}`} onClick={() => onApply(l.next)}>
                 Apply
               </button>

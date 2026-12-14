@@ -75,7 +75,7 @@ export function MarketTop({ odds, prevProb, side, onSide }: Props) {
       >
         <div className="odds-bar-yes" style={{ transform: `scaleX(${prob})` }} />
       </div>
-      <a className="jump" href="#targets">Compare revenue targets <span aria-hidden="true">↓</span></a>
+      <a className="jump" href="#targets">Compare revenue targets</a>
     </div>
   );
 }
