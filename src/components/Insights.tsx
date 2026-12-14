@@ -1,5 +1,5 @@
 import { formatUSD, type Inputs } from '../inputs';
-import { formatGain, type Lever, type Odds } from '../model';
+import type { Lever, Odds } from '../model';
 
 const one = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
 
@@ -10,23 +10,18 @@ export function StatLine({ odds, price }: { odds: Odds; price: number }) {
       <div className="stat">
         <span className="stat-label">Expected closes</span>
         <span className="stat-value">{one.format(odds.lambda)}</span>
-        <span className="stat-sub">{`${one.format(odds.meetings)} meetings at ${Math.round(odds.closeRate * 100)}%`}</span>
+        <span className="stat-sub">{`${one.format(odds.meetings)} meetings at ${Math.round(odds.closeRate * 100)}% before adjustments`}</span>
       </div>
       <div className="stat">
-        <span className="stat-label">Expected MRR</span>
-        <span className="stat-value">{formatUSD(odds.expectedMRR)}</span>
-        <span className="stat-sub">{`at ${formatUSD(price)} per client`}</span>
-      </div>
-      <div className="stat">
-        <span className="stat-label">Clients needed</span>
-        <span className="stat-value">{odds.k}</span>
-        <span className="stat-sub">to reach $10,000</span>
+        <span className="stat-label">MRR at target</span>
+        <span className="stat-value">{formatUSD(odds.k * price)}</span>
+        <span className="stat-sub">{`${odds.k} clients at ${formatUSD(price)}`}</span>
       </div>
       <div className={`stat ${odds.capacityLimited ? 'is-warn' : ''}`}>
         <span className="stat-label">Delivery capacity</span>
         <span className="stat-value">{odds.capacity}</span>
         <span className="stat-sub">
-          {odds.capacityLimited ? `Short by ${short}. Odds cut to 30%.` : 'clients you can onboard'}
+          {odds.capacityLimited ? `Short by ${short}. Chance reduced by 70%.` : 'clients you can onboard'}
         </span>
       </div>
     </section>
@@ -34,35 +29,35 @@ export function StatLine({ odds, price }: { odds: Odds; price: number }) {
 }
 
 const NOTES = [
-  'Price is the biggest lever. At $1,500 you need 7 clients in a month; at $2,500 to $3,000 you need 4.',
-  'Cold email from new domains needs about 2 weeks of warmup, so Day 3 sales means warm leads, Hoku referrals and direct DMs first, cold email second.',
-  'Dec 20 to Jan 2 is a dead zone for buyers. Book calls before it.',
-  'Clients buy outcomes, not a local GPU. Every hour on infra comes straight off selling time.',
+  'At $1,500 per month you need 7 clients. At $2,500 you need 4, but the model assumes fewer prospects will sign.',
+  'Start with warm leads and referrals while new email domains warm up.',
+  'The model assumes fewer buyers are available during the holidays. Try booking calls before Dec 20.',
+  'Setup work reduces the hours available for sales and client delivery.',
 ];
 
 export function AuditPanel({ levers, onApply }: { levers: Lever[]; onApply: (x: Inputs) => void }) {
   return (
     <section className="card" aria-labelledby="audit-h">
       <div className="card-head">
-        <h2 id="audit-h">Audit</h2>
-        <span className="card-sub">Best single moves right now</span>
+        <h2 id="audit-h">Ways to improve</h2>
+        <span className="card-sub">Change in percentage points</span>
       </div>
       {levers.length === 0 ? (
-        <p className="empty">Every input is at its best setting. Go sell.</p>
+        <p className="empty">No single step raises this estimate.</p>
       ) : (
         <ul className="levers">
           {levers.map((l) => (
             <li key={l.key} className="lever">
               <span className="lever-label">{l.label}</span>
-              <span className="lever-gain">{formatGain(l.gainCents)}</span>
-              <button type="button" className="btn-quiet" onClick={() => onApply(l.next)}>
+              <span className="lever-gain">{l.gainCents < 0.1 ? '+<0.1' : `+${l.gainCents.toFixed(1)}`}<span className="sr-only"> percentage points</span></span>
+              <button type="button" className="btn-quiet" aria-label={`Apply ${l.label}`} onClick={() => onApply(l.next)}>
                 Apply
               </button>
             </li>
           ))}
         </ul>
       )}
-      <h3 className="notes-h">From the plan audit</h3>
+      <h3 className="notes-h">Planning notes</h3>
       <ul className="notes">
         {NOTES.map((n) => (
           <li key={n}>{n}</li>
@@ -76,21 +71,26 @@ export function RulesAccordion() {
   return (
     <details className="card rules">
       <summary>
-        <h2>Rules</h2>
+        <h2>How the estimate works</h2>
         <svg className="chev" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
           <path d="M4 6 L8 10 L12 6" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </summary>
       <div className="rules-body">
         <p>
-          Resolves Yes if Jaxon has at least $10,000 in monthly recurring revenue by 11:59 pm on Jan 11, 2027.
+          Yes means Jaxon has at least $10,000 in monthly recurring revenue by 11:59 pm on Jan 11, 2027.
         </p>
         <p>
           MRR counts signed recurring monthly contracts only. Setup fees and one-off projects do not count.
         </p>
         <p>
-          The window is the home stretch from Dec 11, 2026 to Jan 11, 2027. Odds come from the model on this
-          page, not from traders. This is a practice market with no real money.
+          The plan covers Dec 11, 2026 to Jan 11, 2027. The model estimates meetings from outreach
+          and referrals, then applies the close rate and a 35% reduction for deals that may take longer.
+        </p>
+        <p>
+          A Poisson model estimates the chance of enough sales. If the plan leaves too little time
+          to onboard those clients, the model reduces that chance by 70%. These assumptions have
+          not been validated against actual sales. This is a practice estimate with no real money.
         </p>
       </div>
     </details>

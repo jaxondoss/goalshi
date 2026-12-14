@@ -5,7 +5,7 @@ import { MarketTop } from './components/MarketTop';
 import { PriceChart, type Point } from './components/PriceChart';
 import { StrikeLadder } from './components/StrikeLadder';
 import { AuditPanel, RulesAccordion, StatLine } from './components/Insights';
-import { OrderPanel } from './components/OrderPanel';
+import { CopyLink, OrderPanel } from './components/OrderPanel';
 import { readUrl, writeUrl } from './url';
 import { IS_ARTIFACT } from './env';
 import { loadSaved, save } from './storage';
@@ -21,7 +21,7 @@ export default function App() {
   const rows = useMemo(() => ladder(inputs), [inputs]);
   const levers = useMemo(() => topLevers(inputs), [inputs]);
 
-  // Price history: a point is recorded once the sliders settle, not on every drag pixel.
+  // Estimate history: a point is recorded once the sliders settle, not on every drag pixel.
   const [history, setHistory] = useState<Point[]>(() => [{ t: Date.now(), prob: odds.prob }]);
   const first = useRef(true);
   useEffect(() => {
@@ -39,7 +39,7 @@ export default function App() {
     return () => window.clearTimeout(id);
   }, [inputs, odds.prob]);
 
-  // Change arrow compares against the previous recorded price.
+  // Change arrow compares against the previous recorded estimate.
   const last = history[history.length - 1];
   const prev =
     Math.abs(last.prob - odds.prob) < 1e-9 ? history[history.length - 2]?.prob ?? last.prob : last.prob;
@@ -49,33 +49,41 @@ export default function App() {
 
   return (
     <>
-      <a className="skip" href="#market">Skip to market</a>
+      <a className="skip" href="#market">Skip to goal</a>
       <header className="topbar">
         <div className="topbar-in">
-          <span className="wordmark" translate="no">Break Odds</span>
-          <span className="topbar-note">Practice market. No real money.</span>
+          <span className="wordmark" translate="no">
+            <img width="32" height="32" src={`${import.meta.env.BASE_URL}goalshi.svg`} alt="" />
+            Goalshi
+          </span>
+          <span className="topbar-note">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <path d="M12 3 4 6v6q0 6 8 10 8-4 8-10V6Z" />
+              <path d="m8.5 12 2.5 2.5 4.5-5" />
+            </svg>
+            Practice only. No real money.
+          </span>
+          <CopyLink inputs={inputs} />
         </div>
       </header>
 
-      <main id="market" className="page">
-        <section className="area-top" aria-label="Market">
-          <MarketTop prob={odds.prob} prevProb={prev} side={side} onSide={setSide} />
+      <main id="market" className="page" tabIndex={-1}>
+        <section className="area-top" aria-label="Goal">
+          <MarketTop odds={odds} prevProb={prev} side={side} onSide={setSide} />
         </section>
 
         <aside className="area-panel" aria-label="Inputs">
           <OrderPanel
             inputs={inputs}
             prob={odds.prob}
-            side={side}
-            onSide={setSide}
             onChange={set}
-            onReset={() => setInputs(DEFAULTS)}
+            onReset={() => { setInputs(DEFAULTS); setSide('yes'); }}
           />
         </aside>
 
         <div className="area-rest">
-          <PriceChart history={history} />
           <StrikeLadder rows={rows} />
+          <PriceChart history={history} />
           <StatLine odds={odds} price={inputs.P} />
           <AuditPanel levers={levers} onApply={setInputs} />
           <RulesAccordion />

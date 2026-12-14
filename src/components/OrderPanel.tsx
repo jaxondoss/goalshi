@@ -1,40 +1,34 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
-import type { Side } from '../App';
 import { DEFAULTS, GROUPS, INPUTS, type InputDef, type Inputs } from '../inputs';
 import { shareUrl } from '../url';
 import { IS_ARTIFACT } from '../env';
-import { computeOdds, formatCents, formatPct } from '../model';
+import { computeOdds, formatPct } from '../model';
 
 type Props = {
   inputs: Inputs;
   prob: number;
-  side: Side;
-  onSide: (s: Side) => void;
   onChange: <K extends keyof Inputs>(key: K, value: Inputs[K]) => void;
   onReset: () => void;
 };
 
-export function OrderPanel({ inputs, prob, side, onSide, onChange, onReset }: Props) {
-  const price = side === 'yes' ? prob : 1 - prob;
-  const cents = Math.max(1, Math.min(99, Math.round(price * 100)));
-  const pays = 100 / cents;
-
+export function OrderPanel({ inputs, prob, onChange, onReset }: Props) {
   return (
     <div className="panel">
       <div className="panel-head">
-        <div className="side-switch" role="group" aria-label="Side">
-          <button type="button" className={`side yes ${side === 'yes' ? 'is-on' : ''}`} aria-pressed={side === 'yes'} onClick={() => onSide('yes')}>
-            Yes {formatCents(prob)}
-          </button>
-          <button type="button" className={`side no ${side === 'no' ? 'is-on' : ''}`} aria-pressed={side === 'no'} onClick={() => onSide('no')}>
-            No {formatCents(1 - prob)}
-          </button>
-        </div>
-        <p className="payout">
-          {`${side === 'yes' ? 'Yes' : 'No'} at ${formatCents(price)} pays `}
-          <strong>{pays >= 10 ? `${Math.round(pays)}x` : `${pays.toFixed(1)}x`}</strong>
-          {side === 'yes' ? ' if you hit it.' : ' if you miss.'}
-        </p>
+        <h2>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            <path d="M3 7h4m5 0h9M3 17h9m5 0h4" />
+            <circle cx="9.5" cy="7" r="2.5" /><circle cx="14.5" cy="17" r="2.5" />
+          </svg>
+          Your plan
+        </h2>
+        <span className="mobile-odds">{formatPct(prob)} chance</span>
+        <button type="button" className="reset" aria-label="Reset to defaults" onClick={onReset}>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M3 10a9 9 0 1 1 1.6 7M3 4v6h6" />
+          </svg>
+          Reset
+        </button>
       </div>
 
       {GROUPS.map((g) => (
@@ -46,12 +40,7 @@ export function OrderPanel({ inputs, prob, side, onSide, onChange, onReset }: Pr
         </fieldset>
       ))}
 
-      <div className="panel-actions">
-        <CopyLink inputs={inputs} />
-        <button type="button" className="btn-quiet" onClick={onReset}>
-          Reset to defaults
-        </button>
-      </div>
+      <a className="review" href="#targets">See results <span aria-hidden="true">↓</span></a>
     </div>
   );
 }
@@ -59,6 +48,25 @@ export function OrderPanel({ inputs, prob, side, onSide, onChange, onReset }: Pr
 function Control({ def, inputs, onChange }: { def: InputDef; inputs: Inputs; onChange: Props['onChange'] }) {
   const id = useId();
   const tipId = `${id}-why`;
+  const [open, setOpen] = useState(false);
+  const help = (
+    <button
+      type="button"
+      className="why-btn"
+      aria-label={`Why ${def.label.toLowerCase()} matters`}
+      aria-expanded={open}
+      aria-controls={tipId}
+      onClick={() => setOpen(!open)}
+      onKeyDown={(event) => { if (event.key === 'Escape') setOpen(false); }}
+    >
+      <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
+        <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="1.4" />
+        <path d="M8 7.2 V11.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+        <circle cx="8" cy="4.8" r="1" fill="currentColor" />
+      </svg>
+    </button>
+  );
+  const note = <p id={tipId} hidden={!open} className="why-tip">{def.why}</p>;
 
   if (def.kind === 'toggle') {
     const on = inputs[def.key];
@@ -66,7 +74,7 @@ function Control({ def, inputs, onChange }: { def: InputDef; inputs: Inputs; onC
       <div className="control control-toggle">
         <div className="control-row">
           <span className="control-label" id={`${id}-l`}>{def.label}</span>
-          <Why id={tipId} text={def.why} label={def.label} />
+          {help}
           <button
             type="button"
             role="switch"
@@ -80,6 +88,7 @@ function Control({ def, inputs, onChange }: { def: InputDef; inputs: Inputs; onC
             <span className="switch-thumb" aria-hidden="true" />
           </button>
         </div>
+        {note}
       </div>
     );
   }
@@ -90,8 +99,8 @@ function Control({ def, inputs, onChange }: { def: InputDef; inputs: Inputs; onC
     <div className="control">
       <div className="control-row">
         <label className="control-label" htmlFor={id}>{def.label}</label>
-        <Why id={tipId} text={def.why} label={def.label} />
-        <output className="control-value" htmlFor={id}>{def.format(v)}</output>
+        {help}
+        <span className="control-value">{def.format(v)}</span>
       </div>
       <input
         id={id}
@@ -105,36 +114,14 @@ function Control({ def, inputs, onChange }: { def: InputDef; inputs: Inputs; onC
         style={{ '--fill': `${fill * 100}%` } as CSSProperties}
         onChange={(e) => onChange(def.key, Number(e.target.value))}
       />
+      {note}
     </div>
-  );
-}
-
-function Why({ id, text, label }: { id: string; text: string; label: string }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <span className={`why ${open ? 'is-open' : ''}`}>
-      <button
-        type="button"
-        className="why-btn"
-        aria-label={`Why ${label.toLowerCase()} matters`}
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-        onBlur={() => setOpen(false)}
-      >
-        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-          <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="1.5" />
-          <path d="M8 7.2 V11.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-          <circle cx="8" cy="4.8" r="1" fill="currentColor" />
-        </svg>
-      </button>
-      <span role="tooltip" id={id} className="why-tip">{text}</span>
-    </span>
   );
 }
 
 type CopyState = 'idle' | 'copied' | 'failed';
 
-function CopyLink({ inputs }: { inputs: Inputs }) {
+export function CopyLink({ inputs }: { inputs: Inputs }) {
   const [state, setState] = useState<CopyState>('idle');
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -154,8 +141,13 @@ function CopyLink({ inputs }: { inputs: Inputs }) {
   };
 
   return (
-    <button type="button" className={`btn-quiet copy-link ${state === 'copied' ? 'is-done' : ''}`} onClick={copy}>
-      <span aria-live="polite">
+    <button type="button" className={`copy-link ${state === 'copied' ? 'is-done' : ''}`} onClick={copy}>
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        {state === 'copied' ? <path d="m4 12 5 5L20 6" /> : (
+          <><rect x="8" y="8" width="12" height="13" rx="2.5" /><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h.5" /></>
+        )}
+      </svg>
+      <span aria-live="polite" aria-atomic="true">
         {state === 'copied' ? (IS_ARTIFACT ? 'Setup copied' : 'Link copied') : state === 'failed' ? 'Copy blocked' : IS_ARTIFACT ? 'Copy setup' : 'Copy link'}
       </span>
     </button>
@@ -168,5 +160,5 @@ export function summary(x: Inputs): string {
   const lines = INPUTS.map((d) =>
     d.kind === 'toggle' ? `${d.label}: ${x[d.key] ? 'On' : 'Off'}` : `${d.label}: ${d.format(x[d.key])}`,
   );
-  return [`Will Jaxon hit $10,000 MRR by Jan 11, 2027? ${formatPct(o.prob)} chance (Break Odds)`, '', ...lines].join('\n');
+  return [`Will Jaxon hit $10,000 MRR by Jan 11, 2027? ${formatPct(o.prob)} estimated chance (Goalshi)`, '', ...lines].join('\n');
 }
