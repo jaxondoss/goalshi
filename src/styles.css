@@ -313,7 +313,7 @@ h1 {
   transform-origin: left center;
   transition: transform 300ms var(--ease);
 }
-.jump, .review { display: none; }
+.jump-links, .review { display: none; }
 
 /* Cards */
 .card {
@@ -508,9 +508,26 @@ h1 {
 }
 
 /* Audit */
+.audit {
+  scroll-margin-top: 12px;
+}
+.audit .card-head {
+  margin-bottom: 8px;
+}
+.audit .card-sub strong {
+  color: var(--ink);
+}
+.audit-warning {
+  margin-top: 12px;
+  padding: 10px 12px;
+  background: var(--warn-tint);
+  color: var(--warn-ink);
+  font-size: 13px;
+  border-radius: var(--radius-sm);
+}
 .levers {
   list-style: none;
-  margin: 0;
+  margin: 16px 0 0;
   padding: 0;
   display: flex;
   flex-direction: column;
@@ -523,15 +540,30 @@ h1 {
   gap: 12px;
   background: var(--yes-tint);
   border-radius: var(--radius-sm);
-  padding: 8px 8px 8px 14px;
+  padding: 12px 12px 12px 16px;
 }
 .lever-label {
   font-weight: 600;
+  font-size: 15px;
   min-width: 0;
 }
+.lever-label span, .gain-detail {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  margin-top: 2px;
+}
+.lever-label span {
+  color: var(--grey);
+}
+.lever-label .gap-note {
+  color: var(--warn-ink);
+}
 .lever-gain {
+  text-align: right;
   color: var(--yes-ink);
   font-weight: 700;
+  white-space: nowrap;
 }
 .btn-quiet {
   border: 1px solid var(--border);
@@ -547,22 +579,31 @@ h1 {
   background: var(--surface);
   border-color: var(--muted);
 }
-.notes-h {
-  font-size: 14px;
-  font-weight: 650;
-  margin: 20px 0 8px;
-}
-.notes {
-  margin: 0;
-  padding-left: 20px;
+.audit-footer, .applied {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 13px;
+  color: var(--grey);
 }
-.notes li::marker {
-  color: var(--muted);
+.applied {
+  margin-bottom: -10px;
+  color: var(--yes-ink);
 }
+.text-btn {
+  border: 0;
+  padding: 0 4px;
+  background: none;
+  white-space: nowrap;
+  color: var(--yes-ink);
+  font-weight: 650;
+  min-height: 44px;
+}
+.text-btn:hover { text-decoration: underline; }
 .empty {
+  margin-top: 12px;
   color: var(--grey);
 }
 
@@ -832,6 +873,13 @@ input[type='range']:focus-visible {
   }
   .panel-head { top: env(safe-area-inset-top); }
   .panel :is(input, button) { scroll-margin-top: 76px; }
+  .jump-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-evenly;
+    gap: 8px;
+    margin: 8px 0 -8px;
+  }
   .jump, .review {
     display: flex;
     justify-content: center;
@@ -841,7 +889,6 @@ input[type='range']:focus-visible {
     font-weight: 600;
     text-decoration: none;
   }
-  .jump { margin: 8px 0 -8px; }
   .review { background: var(--yes-tint); border-radius: 8px; }
   .mobile-odds {
     display: grid;
@@ -898,8 +945,11 @@ input[type='range']:focus-visible {
   .chance { gap: 6px; }
   .stats { grid-template-columns: 1fr 1fr; }
   .stat:last-child { grid-column: 1 / -1; }
-  .lever { grid-template-columns: 1fr auto; }
+  .lever { grid-template-columns: 1fr auto; padding: 12px; gap: 8px; }
   .lever .btn-quiet { grid-column: 1 / -1; }
+  .audit .card-head { gap: 8px; }
+  .lever-label { font-size: 14px; }
+  .audit-footer { margin: 6px 0; }
   .tab { padding-inline: 10px; }
 }
 

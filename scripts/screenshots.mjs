@@ -93,10 +93,46 @@ async function touchPlan(page) {
   await guarantee.tap();
   assert.equal(await guarantee.getAttribute('aria-checked'), 'true');
   await page.waitForURL('**/?g=1');
-  await page.locator('.jump').tap();
+  await page.getByRole('link', { name: 'Revenue targets' }).tap();
   await page.waitForURL('**/?g=1#targets');
+  await page.getByRole('link', { name: 'Ways to improve' }).tap();
+  await page.waitForURL('**/?g=1#improve');
+  await page.getByRole('button', { name: 'One step' }).tap();
+  assert.match(await page.locator('.lever-label').first().innerText(), /1,750/);
+  await page.getByRole('button', { name: 'Full range' }).tap();
+  assert.match(await page.locator('.lever-label').first().innerText(), /5,000/);
+  await page.getByRole('button', { name: /^Show all / }).tap();
+  assert.ok(await page.locator('.lever').count() > 3);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.getByRole('button', { name: 'Show top 3' }).tap();
   await page.getByRole('button', { name: /^Apply / }).first().tap();
   await page.waitForURL((url) => url.searchParams.size > 1);
+  assert.equal(await page.getByRole('slider', { name: 'Price per client' }).inputValue(), '5000');
+  await page.getByRole('button', { name: 'Undo' }).tap();
+  await page.waitForURL('**/?g=1');
+  assert.equal(await page.getByRole('slider', { name: 'Price per client' }).inputValue(), '1500');
+  assert.equal(await guarantee.getAttribute('aria-checked'), 'true');
+}
+
+async function compareChanges(page) {
+  const panel = page.locator('#improve');
+  const first = panel.locator('.lever').first();
+  const price = page.getByRole('slider', { name: 'Price per client' });
+  assert.match(await panel.innerText(), /2\.59%/);
+  assert.match(await first.innerText(), /\$2,755 to \$2,570/);
+  assert.match(await first.innerText(), /9\.45%/);
+  assert.match(await first.innerText(), /\+6\.86 pts/);
+  await first.getByRole('button').press('Enter');
+  await page.waitForURL((url) => url.searchParams.get('P') === '5000');
+  assert.equal(await price.inputValue(), '5000');
+  assert.equal(await page.locator('.forecast-detail dd').first().textContent(), '2');
+  assert.match(await panel.locator('.card-sub strong').innerText(), /9\.45%/);
+  await panel.getByRole('button', { name: 'Undo' }).press('Enter');
+  await page.waitForURL((url) => url.searchParams.get('P') === '2500');
+  assert.equal(await price.inputValue(), '2500');
+  await page.getByRole('slider', { name: 'Share of hours on selling' }).press('End');
+  assert.ok(await panel.locator('.audit-warning').isVisible());
+  await page.waitForURL((url) => url.searchParams.get('s') === '90');
 }
 
 const desktop = { viewport: { width: 1440, height: 900 }, colorScheme: 'light' };
@@ -106,6 +142,7 @@ try {
   await shot('desktop-moved', '', desktop, moveSliders);
   await shot('desktop-all-in', ALL_IN, desktop);
   await shot('desktop-mid-dark', MID, { ...desktop, colorScheme: 'dark' });
+  await shot('desktop-audit', MID, desktop, compareChanges);
   await shot('mobile-defaults', '', phone);
   await shot('mobile-all-in', ALL_IN, phone);
   await shot('mobile-dark', MID, { ...phone, colorScheme: 'dark' });

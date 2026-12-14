@@ -1,5 +1,6 @@
-import { formatUSD, type Inputs } from '../inputs';
-import type { Lever, Odds } from '../model';
+import { useMemo, useState } from 'react';
+import { formatUSD, INPUTS, type Inputs } from '../inputs';
+import { TARGET, topLevers, type Lever, type Odds, type Scope } from '../model';
 
 const one = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
 
@@ -28,41 +29,106 @@ export function StatLine({ odds, price }: { odds: Odds; price: number }) {
   );
 }
 
-const NOTES = [
-  'At $1,500 per month you need 7 clients. At $2,500 you need 4, but the model assumes fewer prospects will sign.',
-  'Start with warm leads and referrals while new email domains warm up.',
-  'The model assumes fewer buyers are available during the holidays. Try booking calls before Dec 20.',
-  'Setup work reduces the hours available for sales and client delivery.',
-];
+const decimal = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
+const chance = (p: number) => p < 0.0001 ? '<0.01%' : p > 0.9999 ? '>99.99%' : `${decimal.format(100 * p)}%`;
 
-export function AuditPanel({ levers, onApply }: { levers: Lever[]; onApply: (x: Inputs) => void }) {
+function effect(before: Odds, { key, result }: Lever) {
+  switch (key) {
+    case 'P': {
+      const mrr = result.expectedMRR < before.expectedMRR ? 'falls' : 'rises';
+      const from = formatUSD(before.expectedMRR);
+      const to = formatUSD(result.expectedMRR);
+      const clients = result.k === before.k ? `Still need ${result.k} clients.` : `Clients needed ${before.k} \u2192 ${result.k}.`;
+      return from === to ? `${clients} Expected MRR stays near ${to}.` : `${clients} Expected MRR ${mrr} from ${from} to ${to}.`;
+    }
+    case 'c':
+    case 'g':
+      return `Assumed close rate rises from ${chance(before.closeRate)} to ${chance(result.closeRate)}.`;
+    case 'w':
+      return `Meetings from warm leads rise from ${decimal.format(before.warmMeetings)} to ${decimal.format(result.warmMeetings)}.`;
+    case 'n':
+    case 'q':
+    case 'f':
+    case 'dw':
+      return `Meetings from cold outreach rise from ${decimal.format(before.coldMeetings)} to ${decimal.format(result.coldMeetings)}.`;
+    default:
+      return `Meetings ${decimal.format(before.meetings)} \u2192 ${decimal.format(result.meetings)}. Room for ${result.capacity} clients.`;
+  }
+}
+
+type AuditProps = { inputs: Inputs; odds: Odds; onApply: (x: Inputs) => void };
+
+export function AuditPanel({ inputs, odds, onApply }: AuditProps) {
+  const [scope, setScope] = useState<Scope>('range');
+  const [expanded, setExpanded] = useState(false);
+  const [last, setLast] = useState<{ before: Inputs; move: Lever }>();
+  const levers = useMemo(() => topLevers(inputs, INPUTS.length, TARGET, scope), [inputs, scope]);
   return (
-    <section className="card" aria-labelledby="audit-h">
+    <section id="improve" className="card audit" aria-labelledby="audit-h" tabIndex={-1}>
       <div className="card-head">
         <h2 id="audit-h">Ways to improve</h2>
-        <span className="card-sub">Change in percentage points</span>
+        <div className="tabs" role="group" aria-label="Changes to compare">
+          {(['step', 'range'] as const).map((s) => (
+            <button className={scope === s ? 'tab is-on' : 'tab'} key={s} type="button"
+              aria-pressed={scope === s} onClick={() => { setScope(s); setExpanded(false); }}>
+              {s === 'step' ? 'One step' : 'Full range'}
+            </button>
+          ))}
+        </div>
+      </div>
+      <p className="card-sub">
+        <strong>Chance of reaching $10k is {chance(odds.prob)}.</strong>{' '}
+        {scope === 'step' ? 'Try one slider step or flip one switch.' : 'Compare the best setting for each input on its own.'}
+      </p>
+      {odds.capacityLimited && (
+        <p className="audit-warning">You have time to onboard {odds.capacity} of {odds.k} clients. Check delivery time before adding more sales work.</p>
+      )}
+      <div role="status">
+        {last?.move.next === inputs && (
+          <div className="applied">
+            <span>{INPUTS.find((d) => d.key === last.move.key)?.label} updated</span>
+            <button className="text-btn" type="button" onClick={() => onApply(last.before)}>Undo</button>
+          </div>
+        )}
       </div>
       {levers.length === 0 ? (
-        <p className="empty">No single step raises this estimate.</p>
+        <p className="empty">
+          {scope === 'step' ? 'No single step helps without adding a delivery gap. Try Full range.'
+            : 'No single input raises this estimate without a bigger delivery gap.'}
+        </p>
       ) : (
-        <ul className="levers">
-          {levers.map((l) => (
+        <ul className="levers" id="moves">
+          {levers.slice(0, expanded ? levers.length : 3).map((l) => (
             <li key={l.key} className="lever">
-              <span className="lever-label">{l.label}</span>
-              <span className="lever-gain">{l.gainCents < 0.1 ? 'Under 0.1' : `+${l.gainCents.toFixed(1)}`}<span className="sr-only"> percentage points</span></span>
-              <button type="button" className="btn-quiet" aria-label={`Apply ${l.label}`} onClick={() => onApply(l.next)}>
+              <div className="lever-label">
+                {l.label}
+                <span>{effect(odds, l)}</span>
+                {l.result.capacityLimited && (
+                  <span className="gap-note">Still only enough time for {l.result.capacity} of {l.result.k} clients.</span>
+                )}
+              </div>
+              <div className="lever-gain">
+                <span className="sr-only">New chance </span>{chance(l.result.prob)}
+                <span className="gain-detail">{l.gainCents < 0.01 ? 'Gain <0.01' : `+${decimal.format(l.gainCents)}`} pts</span>
+              </div>
+              <button type="button" className="btn-quiet" aria-label={`Apply ${l.label}`}
+                onClick={() => { setLast({ before: inputs, move: l }); onApply(l.next); }}>
                 Apply
               </button>
             </li>
           ))}
         </ul>
       )}
-      <h3 className="notes-h">Planning notes</h3>
-      <ul className="notes">
-        {NOTES.map((n) => (
-          <li key={n}>{n}</li>
-        ))}
-      </ul>
+      <div className="audit-footer">
+        <span>Estimated gains in percentage points</span>
+        {levers.length > 3 && (
+          <button className="text-btn" type="button" aria-expanded={expanded} aria-controls="moves"
+            onClick={() => setExpanded(!expanded)}>
+            {expanded ? 'Show top 3' : `Show all ${levers.length}`}
+          </button>
+        )}
+      </div>
+      <p className="card-sub">These are scenarios. Check pricing with buyers and count only leads and results you actually have.</p>
     </section>
   );
 }
@@ -84,13 +150,20 @@ export function RulesAccordion() {
           MRR counts signed recurring monthly contracts only. Setup fees and one-off projects do not count.
         </p>
         <p>
-          The plan covers Dec 11, 2026 to Jan 11, 2027. The model estimates meetings from outreach
-          and referrals, then applies the close rate and a 35% reduction for deals that may take longer.
+          The plan covers Dec 11, 2026 to Jan 11, 2027. Changing the start day simulates the whole plan.
+          The model discounts selling time by 25% for the holidays and reserves 30% of the rest for other sales work.
+          It assumes a 0.6% cold booking rate before adjustments and a 40% booking rate for warm leads.
+        </p>
+        <p>
+          The close rate starts at 20%. Each case study adds 5 percentage points and a guarantee adds 4.
+          Higher prices reduce that rate. The model caps it at 60% and discounts expected sales by 35% for delays.
+          Expected MRR uses those sales before any delivery penalty.
         </p>
         <p>
           A Poisson model estimates the chance of enough sales. If the plan leaves too little time
-          to onboard those clients, the model reduces that chance by 70%. These assumptions have
-          not been validated against actual sales. This is a practice estimate with no real money.
+          to onboard those clients, the model reduces that chance by 70%. Suggested changes cannot
+          create or increase a delivery shortfall. The model ranks changes by the chance of reaching
+          $10,000, even if expected MRR falls. These assumptions have not been validated against actual sales.
         </p>
       </div>
     </details>

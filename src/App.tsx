@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DEFAULTS, type Inputs } from './inputs';
-import { computeOdds, ladder, topLevers } from './model';
+import { computeOdds, ladder } from './model';
 import { MarketTop } from './components/MarketTop';
 import { PriceChart, type Point } from './components/PriceChart';
 import { StrikeLadder } from './components/StrikeLadder';
@@ -19,7 +19,6 @@ export default function App() {
   const [side, setSide] = useState<Side>('yes');
   const odds = useMemo(() => computeOdds(inputs), [inputs]);
   const rows = useMemo(() => ladder(inputs), [inputs]);
-  const levers = useMemo(() => topLevers(inputs), [inputs]);
 
   // Estimate history: a point is recorded once the sliders settle, not on every drag pixel.
   const [history, setHistory] = useState<Point[]>(() => [{ t: Date.now(), prob: odds.prob }]);
@@ -33,7 +32,7 @@ export default function App() {
       if (IS_ARTIFACT) save(inputs, DEFAULTS);
       else writeUrl(inputs, DEFAULTS);
       setHistory((h) =>
-        Math.abs(h[h.length - 1].prob - odds.prob) < 1e-9 ? h : [...h, { t: Date.now(), prob: odds.prob }],
+        h[h.length - 1].prob === odds.prob ? h : [...h, { t: Date.now(), prob: odds.prob }],
       );
     }, COMMIT_MS);
     return () => window.clearTimeout(id);
@@ -42,7 +41,7 @@ export default function App() {
   // Change arrow compares against the previous recorded estimate.
   const last = history[history.length - 1];
   const prev =
-    Math.abs(last.prob - odds.prob) < 1e-9 ? history[history.length - 2]?.prob ?? last.prob : last.prob;
+    last.prob === odds.prob ? history[history.length - 2]?.prob ?? last.prob : last.prob;
 
   const set = <K extends keyof Inputs>(key: K, value: Inputs[K]) =>
     setInputs((x) => ({ ...x, [key]: value }));
@@ -83,10 +82,10 @@ export default function App() {
         </aside>
 
         <div className="area-rest">
+          <AuditPanel inputs={inputs} odds={odds} onApply={setInputs} />
           <StrikeLadder rows={rows} />
           <PriceChart history={history} />
           <StatLine odds={odds} price={inputs.P} />
-          <AuditPanel levers={levers} onApply={setInputs} />
           <RulesAccordion />
         </div>
       </main>

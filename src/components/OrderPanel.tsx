@@ -44,7 +44,7 @@ export function OrderPanel({ inputs, prob, expectedMRR, onChange, onReset }: Pro
         </fieldset>
       ))}
 
-      <a className="review" href="#targets">See results</a>
+      <a className="review" href="#improve">See results</a>
     </div>
   );
 }

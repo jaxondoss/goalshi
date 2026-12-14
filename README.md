@@ -13,6 +13,7 @@ npm run build      # type check and build the web app
 ```
 
 - The model lives in `src/model.ts` (pure functions, unit tested in `src/model.test.ts`).
+- The [parameter audit](docs/parameter-audit.md) explains all 12 inputs, the sales assumptions and the checks in `src/audit.test.ts`.
 - Slider ranges, defaults and help text live in `src/inputs.ts`.
 - Slider state is kept in the URL, so a setup can be shared as a link.
 
