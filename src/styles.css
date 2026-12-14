@@ -1,30 +1,38 @@
 /* Tokens. Colours approximate a prediction-market page (live brand kit was not reachable). */
 :root {
-  --bg: #ffffff;
-  --surface: #f5f6f7;
-  --surface-2: #eceef0;
-  --border: #e6e8ea;
-  --ink: #0b0d0e;
-  --grey: #5f6b76;
-  --muted: #9aa4ad;
+  /* light-dark(light value, dark value): follows the system setting, or data-theme below */
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #0e1113);
+  --surface: light-dark(#f5f6f7, #171b1e);
+  --surface-2: light-dark(#eceef0, #252b30);
+  --raised: light-dark(#ffffff, #1d2226);
+  --border: light-dark(#e6e8ea, #2a3136);
+  --ink: light-dark(#0b0d0e, #eef1f3);
+  --grey: light-dark(#5f6b76, #a3adb6);
+  --muted: light-dark(#9aa4ad, #6f7b85);
 
   --yes: #00b386;
   --yes-hover: #009e76;
-  --yes-ink: #007a5b;
-  --yes-tint: #e6f7f2;
+  --yes-ink: light-dark(#007a5b, #3fd9a8);
+  --yes-tint: light-dark(#e6f7f2, #0f2e25);
   --no: #e5484d;
   --no-hover: #d13a3f;
-  --no-ink: #c0282d;
-  --no-tint: #fdecec;
-  --warn-tint: #fff4e5;
-  --warn-ink: #8a4b00;
+  --no-ink: light-dark(#c0282d, #ff8a8d);
+  --no-tint: light-dark(#fdecec, #36191b);
+  --warn-tint: light-dark(#fff4e5, #33260f);
+  --warn-ink: light-dark(#8a4b00, #f5b85f);
+  --on-color: #ffffff; /* text on solid green or red, both themes */
 
   --radius: 12px;
   --radius-sm: 8px;
   --font: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-
+}
+:root[data-theme='light'] {
   color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
 }
 
 *,
@@ -86,7 +94,7 @@ button {
   z-index: 10;
   padding: 8px 12px;
   background: var(--ink);
-  color: #fff;
+  color: var(--bg);
   border-radius: var(--radius-sm);
 }
 .skip:focus {
@@ -252,8 +260,8 @@ button {
   background: var(--yes);
   transform-origin: left center;
   transition: transform 450ms var(--ease);
-  /* thin white seam between the two sides */
-  box-shadow: 2px 0 0 #fff;
+  /* thin seam between the two sides, in the page colour */
+  box-shadow: 2px 0 0 var(--bg);
 }
 
 .trade-buttons {
@@ -288,12 +296,12 @@ button {
 .trade.yes:hover,
 .trade.yes.is-picked {
   background: var(--yes);
-  color: #fff;
+  color: var(--on-color);
 }
 .trade.no:hover,
 .trade.no.is-picked {
   background: var(--no);
-  color: #fff;
+  color: var(--on-color);
 }
 
 /* Cards */
@@ -349,7 +357,7 @@ button {
   color: var(--ink);
 }
 .tab.is-on {
-  background: #fff;
+  background: var(--raised);
   color: var(--ink);
 }
 .live-dot {
@@ -381,7 +389,7 @@ button {
 }
 .chart .dot {
   fill: var(--yes);
-  stroke: #fff;
+  stroke: var(--bg);
   stroke-width: 2;
 }
 .chart-note {
@@ -526,7 +534,7 @@ button {
 }
 .btn-quiet {
   border: 1px solid var(--border);
-  background: #fff;
+  background: var(--raised);
   height: 34px;
   padding: 0 14px;
   border-radius: var(--radius-sm);
@@ -593,7 +601,7 @@ button {
   border: 1px solid var(--border);
   border-radius: 16px;
   padding: 18px 20px 20px;
-  background: #fff;
+  background: var(--bg);
 }
 .panel-head {
   margin-bottom: 4px;
@@ -615,11 +623,11 @@ button {
 }
 .side.yes.is-on {
   background: var(--yes);
-  color: #fff;
+  color: var(--on-color);
 }
 .side.no.is-on {
   background: var(--no);
-  color: #fff;
+  color: var(--on-color);
 }
 .side.yes:not(.is-on):hover {
   color: var(--yes-ink);
@@ -707,7 +715,7 @@ input[type='range']::-webkit-slider-thumb {
   height: 20px;
   margin-top: -7px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--bg);
   border: 2px solid var(--ink);
   transition: transform 120ms;
 }
@@ -715,7 +723,7 @@ input[type='range']::-moz-range-thumb {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--bg);
   border: 2px solid var(--ink);
 }
 input[type='range']:active::-webkit-slider-thumb {
@@ -755,7 +763,7 @@ input[type='range']:focus-visible {
 .switch.is-on .switch-text {
   left: 10px;
   right: auto;
-  color: #fff;
+  color: var(--on-color);
 }
 .switch-thumb {
   position: absolute;
@@ -801,7 +809,7 @@ input[type='range']:focus-visible {
   bottom: calc(100% - 4px);
   transform: translateY(4px);
   background: var(--ink);
-  color: #fff;
+  color: var(--bg);
   font-size: 13px;
   line-height: 1.4;
   padding: 8px 10px;
