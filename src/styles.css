@@ -843,7 +843,12 @@ input[type='range']:focus-visible {
   }
   .jump { margin: 8px 0 -8px; }
   .review { background: var(--yes-tint); border-radius: 8px; }
-  .mobile-odds { display: inline; }
+  .mobile-odds {
+    display: grid;
+    justify-items: center;
+    font-size: 12px;
+  }
+  .mobile-odds span + span { color: var(--grey); font-weight: 500; }
   .switch::before {
     content: '';
     position: absolute;
@@ -885,6 +890,7 @@ input[type='range']:focus-visible {
   .panel-head h2 { font-size: 16px; }
   .card { padding: 16px; }
   .card-head { gap: 4px; }
+  .card-head .card-sub { width: 100%; }
   .rules { padding: 0; }
   .ladder th, .ladder td { padding-inline: 6px; }
   .ladder .num { width: 46%; }
@@ -906,6 +912,7 @@ input[type='range']:focus-visible {
   .big-pct { font-size: 44px; }
   .ladder .num { width: 38%; }
   .control-value { max-width: 45%; }
+  .panel-head h2 { font-size: 15px; }
   .stat { padding: 12px; }
 }
 

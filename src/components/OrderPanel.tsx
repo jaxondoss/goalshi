@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
-import { DEFAULTS, GROUPS, INPUTS, type InputDef, type Inputs } from '../inputs';
+import { DEFAULTS, GROUPS, INPUTS, formatUSD, type InputDef, type Inputs } from '../inputs';
 import { shareUrl } from '../url';
 import { IS_ARTIFACT } from '../env';
 import { computeOdds, formatPct } from '../model';
@@ -7,11 +7,12 @@ import { computeOdds, formatPct } from '../model';
 type Props = {
   inputs: Inputs;
   prob: number;
+  expectedMRR: number;
   onChange: <K extends keyof Inputs>(key: K, value: Inputs[K]) => void;
   onReset: () => void;
 };
 
-export function OrderPanel({ inputs, prob, onChange, onReset }: Props) {
+export function OrderPanel({ inputs, prob, expectedMRR, onChange, onReset }: Props) {
   return (
     <div className="panel">
       <div className="panel-head">
@@ -22,7 +23,10 @@ export function OrderPanel({ inputs, prob, onChange, onReset }: Props) {
           </svg>
           Your plan
         </h2>
-        <span className="mobile-odds">{formatPct(prob)} chance</span>
+        <span className="mobile-odds">
+          <span>{formatPct(prob)} to reach goal</span>
+          <span>{formatUSD(expectedMRR)} expected</span>
+        </span>
         <button type="button" className="reset" aria-label="Reset to defaults" onClick={onReset}>
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M3 10a9 9 0 1 1 1.6 7M3 4v6h6" />

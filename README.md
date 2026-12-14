@@ -7,8 +7,8 @@ Use Node 24 and run the following commands from the repository root.
 
 ```bash
 npm ci
-npm run dev        # local site
 npm test           # model + copy tests
+npm run dev        # local site
 npm run build      # type check and build the web app
 ```
 
@@ -46,14 +46,14 @@ performance, best practices and SEO, and 100 for accessibility.
 
 ## Deploy (Vercel)
 
-The preview is private for now. The dev checks do not deploy. Confirm access protection before enabling a hosted preview.
+The preview is private for now. The dev checks do not deploy. Confirm access protection before enabling a hosted preview. The preview asks crawlers to stay out. That request does not control access.
 
-`vercel.json` configures the web build to install with `npm ci`, build with `npm run build`, serve `dist`. Built assets are cached for a year
+`vercel.json` configures the web build to install with `npm ci`, build with `npm run build`, and serve `dist`. Built assets are cached for a year
 (their file names change on every build, so updates still show up right away).
 
 ## Sharing a setup
 
-"Copy link" in the slider panel copies a link with your current slider values. Opening it loads
+"Copy link" in the header copies a link with your current slider values. Opening it loads
 that exact setup. Only values that differ from the defaults go in the link.
 
 ## Artifact build (claude.ai page)

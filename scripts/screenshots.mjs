@@ -32,7 +32,16 @@ async function shot(name, query, options, interact) {
   const pct = await page.locator('.big-pct').textContent();
   if (!query && !interact) assert.equal(pct, '<1%');
   if (query === ALL_IN) assert.match(pct, /^(14|15|16)%$/);
-  await page.screenshot({ path: `${OUT}/${name}.png`, fullPage: true, animations: 'disabled', scale: 'css' });
+  const capture = { animations: 'disabled', scale: 'css' };
+  await page.screenshot({ ...capture, path: `${OUT}/${name}-viewport.png` });
+  // A short desktop viewport scrolls inside the plan panel. Give it room in full-page captures.
+  const viewport = page.viewportSize();
+  if (viewport.width > 900) {
+    const height = await page.locator('.panel').evaluate((el) => el.scrollHeight + 160);
+    await page.setViewportSize({ ...viewport, height: Math.max(height, viewport.height) });
+  }
+  await page.screenshot({ ...capture, path: `${OUT}/${name}.png`, fullPage: true });
+  await page.setViewportSize(viewport);
   await page.addScriptTag({ path: axe });
   const violations = await page.evaluate(async () => (await window.axe.run()).violations.map((v) =>
     [v.id, v.nodes.map((n) => n.target.join(' '))]));
@@ -45,6 +54,9 @@ async function moveSliders(page) {
   const price = page.getByRole('slider', { name: 'Price per client' });
   await price.press('ArrowRight');
   await page.waitForURL('**/?P=1750');
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.getByRole('button', { name: 'Copy link' }).click();
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), page.url());
   await page.reload();
   assert.equal(await price.inputValue(), '1750');
   const why = page.getByRole('button', { name: 'Why price per client matters' });

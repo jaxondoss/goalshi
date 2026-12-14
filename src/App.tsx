@@ -76,6 +76,7 @@ export default function App() {
           <OrderPanel
             inputs={inputs}
             prob={odds.prob}
+            expectedMRR={odds.expectedMRR}
             onChange={set}
             onReset={() => { setInputs(DEFAULTS); setSide('yes'); }}
           />
