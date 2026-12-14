@@ -1,0 +1,29 @@
+name: Verify web app
+
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    if: github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm test
+      - name: Check the development server
+        run: |
+          npm run dev -- --host 127.0.0.1 --strictPort &
+          curl --fail --retry 8 --retry-connrefused --retry-delay 1 http://127.0.0.1:5173/ | grep 'id="root"'
+      - run: npm run build
